@@ -49,22 +49,23 @@ public class LeverGunItem extends RevolverItem {
                     // 确保cooldownProgress在有效范围内
                     float progress = Math.max(0, Math.min(cooldownProgress, 1.0F));
 
-                    // 改进的动画计算：使用平滑的缓动函数
-                    float f = Math.max(0, progress - 0.1F) * 2;  // 从0.5开始动画
-                    float f1 = Math.max(0, progress - 0.2F) * 3; // 从0.333开始动画
+                    // 射击瞬间cooldownProgress约等于1并随时间衰减到0，
+                    // 这里反转成“射击后的播放进度”(0→1)来驱动动画，避免方向反转导致的不平滑
+                    float t = 1.0F - progress;
 
-                    // 使用平滑的正弦波，避免绝对值导致的突变
-                    float sin1 = (float) Math.sin(f * Math.PI);
-                    float sin2 = (float) Math.sin(f1 * Math.PI);
-
-                    // 确保动画值在合理范围内
-                    sin1 = Math.max(0, sin1);
-                    sin2 = Math.max(0, sin2);
+                    // 两端平滑的单峰波形：先快速上抬、再逐渐回落，起点和终点的斜率都为0，
+                    // 替代原先被截断的正弦（截断处会产生明显突变）
+                    float pump;
+                    if (t < 0.4F) {
+                        pump = (float) Math.sin((t / 0.4F) * (Math.PI / 2.0));
+                    } else {
+                        pump = (float) Math.cos(((t - 0.4F) / 0.6F) * (Math.PI / 2.0));
+                    }
 
                     // 应用平滑的动画变换
-                    matrices.translate(0, sin1 * 0.3F - sin2 * 0.7F, -0.2F * sin1);
-                    matrices.rotate(Axis.XP, sin1 * 1.047198F);
-                    
+                    matrices.translate(0, pump * 0.18F, -0.2F * pump);
+                    matrices.rotate(Axis.XP, pump * 0.9F);
+
                     return true;
                 }
             }

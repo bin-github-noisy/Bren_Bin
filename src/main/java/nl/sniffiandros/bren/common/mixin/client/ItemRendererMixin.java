@@ -86,7 +86,8 @@ public abstract class ItemRendererMixin {
         // 这里可以添加第一人称特有的动画效果
         if (livingEntity instanceof Player player && livingEntity instanceof IGunUser gunUser) {
             if (!itemStack.isEmpty() && itemStack.getItem() instanceof GunItem gunItem) {
-                float cooldownProgress = player.getCooldowns().getCooldownPercent(itemStack, 0.0F);
+                float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+                float cooldownProgress = player.getCooldowns().getCooldownPercent(itemStack, partialTick);
                 GunHelper.GunStates gunState = gunUser.bren_1_21_1$getGunState();
                 boolean reloading = gunState.equals(GunHelper.GunStates.RELOADING);
                 boolean leftHanded = livingEntity.getMainArm().equals(HumanoidArm.LEFT);
@@ -103,7 +104,8 @@ public abstract class ItemRendererMixin {
         // 这里可以添加第三人称特有的动画效果
         if (livingEntity instanceof Player player && livingEntity instanceof IGunUser gunUser) {
             if (!itemStack.isEmpty() && itemStack.getItem() instanceof GunItem gunItem) {
-                float cooldownProgress = player.getCooldowns().getCooldownPercent(itemStack, 0.0F);
+                float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+                float cooldownProgress = player.getCooldowns().getCooldownPercent(itemStack, partialTick);
                 GunHelper.GunStates gunState = gunUser.bren_1_21_1$getGunState();
                 boolean reloading = gunState.equals(GunHelper.GunStates.RELOADING);
                 boolean leftHanded = livingEntity.getMainArm().equals(HumanoidArm.LEFT);
@@ -375,12 +377,11 @@ public abstract class ItemRendererMixin {
                 throw new RuntimeException("Layers or localTransform not found");
                 
             } catch (Exception e) {
-                // 忽略方法失败
+                // 忽略方法失败，尝试其他方法
             }
-            
+
             // 如果所有方法都失败，忽略错误
-            
-            
+
         } catch (Exception e) {
             // 忽略错误但不中断游戏
         }
@@ -389,11 +390,11 @@ public abstract class ItemRendererMixin {
     @Unique
     private static boolean isFirstPersonRender(net.minecraft.world.item.ItemDisplayContext itemDisplayContext) {
         // 通过ItemDisplayContext判断是否为第一人称渲染
-        
+
         // 检查所有可能的第一人称显示上下文
-        boolean isFirstPerson = itemDisplayContext == net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_LEFT_HAND || 
+        boolean isFirstPerson = itemDisplayContext == net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_LEFT_HAND ||
                                itemDisplayContext == net.minecraft.world.item.ItemDisplayContext.FIRST_PERSON_RIGHT_HAND;
-        
+
         return isFirstPerson;
     }
 

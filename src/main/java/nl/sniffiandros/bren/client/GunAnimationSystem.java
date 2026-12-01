@@ -1,5 +1,6 @@
 package nl.sniffiandros.bren.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.HumanoidArm;
@@ -82,9 +83,11 @@ public class GunAnimationSystem {
         boolean reloading = gunState.equals(GunHelper.GunStates.RELOADING);
         float kick = 2.5F;
 
-        animationProgress = Math.max(animationProgress - 0.15F, 0);
-        float f = (((float)gunTicks/16) + animationProgress)/2;
-        float f1 = (float) (Math.sin(f)/Math.PI) * (kick/2);
+        // gunTicks按tick整数递减，这里用渲染帧的部分刻度插值，让后坐力波形在帧之间连续过渡
+        float tickDelta = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float smoothTicks = Math.max(0.0F, gunTicks - tickDelta);
+        float f = (smoothTicks / 16 + animationProgress) / 2;
+        float f1 = (float) (Math.sin(f) / Math.PI) * (kick / 2);
 
         float l = isLeftHanded ? -1 : 1;
 

@@ -49,16 +49,16 @@ public abstract class FirstPersonItemRendererMixin {
 
         if (!stack.isEmpty() && stack.getItem() instanceof GunItem && player instanceof IGunUser) {
             // 应用第一人称枪械动画（主手）
-            applyFirstPersonGunAnimation(poseStack, player, stack, false);
+            applyFirstPersonGunAnimation(poseStack, player, stack, partialTick, false);
         }
     }
     
     @Unique
-    private void applyFirstPersonGunAnimation(PoseStack poseStack, LivingEntity entity, ItemStack stack, boolean leftHanded) {
+    private void applyFirstPersonGunAnimation(PoseStack poseStack, LivingEntity entity, ItemStack stack, float partialTick, boolean leftHanded) {
         if (entity instanceof Player player && entity instanceof IGunUser gunUser) {
             
-            // 获取枪械状态信息
-            float cooldownProgress = player.getCooldowns().getCooldownPercent(stack, 0.0F);
+            // 获取枪械状态信息（使用渲染帧的部分刻度插值，避免按tick跳变导致动画卡顿）
+            float cooldownProgress = player.getCooldowns().getCooldownPercent(stack, partialTick);
             GunHelper.GunStates gunState = gunUser.bren_1_21_1$getGunState();
             boolean reloading = gunState.equals(GunHelper.GunStates.RELOADING);
             

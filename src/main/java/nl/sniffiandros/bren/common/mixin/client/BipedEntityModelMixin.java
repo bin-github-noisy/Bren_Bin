@@ -56,8 +56,9 @@ public abstract class BipedEntityModelMixin<T extends LivingEntity> implements A
                 // 获取冷却进度管理器
                 ItemCooldowns cooldownManager = player.getCooldowns();
 
-                // 修复：getCooldownProgress需要2个参数（物品栈和部分刻）
-                float cooldownProgress = cooldownManager.getCooldownPercent(mainHandItem, 0.0F);
+                // 修复：getCooldownProgress需要2个参数（物品栈和部分刻），使用渲染帧的部分刻度插值避免卡顿
+                float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+                float cooldownProgress = cooldownManager.getCooldownPercent(mainHandItem, partialTick);
 
                 // 检查实体是否实现了IGunUser接口
                 if (player instanceof IGunUser gunUser) {
