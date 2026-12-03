@@ -15,7 +15,6 @@
     "client.BipedEntityModelMixin",
     "client.DrawContextMixin",
     "client.FirstPersonItemRendererMixin",
-    "client.ItemRendererMixin",
     "client.MinecraftClientMixin",
     "client.GameRendererMixin",
     "client.MinecraftClientHudMixin"

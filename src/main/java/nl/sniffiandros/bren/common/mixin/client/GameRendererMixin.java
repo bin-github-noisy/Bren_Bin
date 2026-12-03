@@ -30,6 +30,10 @@ public class GameRendererMixin {
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void bren$modifyFov(DeltaTracker deltaTracker, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
+
+        // 在渲染帧回调中应用后坐力插值，与tick分离避免视角20Hz跳变
+        nl.sniffiandros.bren.client.renderer.RecoilSys.render(client, deltaTracker.getGameTimeDeltaPartialTick(true));
+
         Player player = client.player;
         
         if (player == null || !(player instanceof IGunUser gunUser)) {

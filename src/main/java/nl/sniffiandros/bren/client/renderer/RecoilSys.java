@@ -8,18 +8,23 @@ public class RecoilSys {
 
     private static float cameraRecoil = 0;
     private static float sideRecoil = 0;
-    private static float recoil = 0;
     private static int cameraRecoilProgress = 0;
     private static int lastCameraRecoilProgress = 0;
 
+    // 上一渲染帧实际施加到玩家视角的偏移，用于帧间回描，避免累计误差
+    private static float appliedPitchOffset = 0;
+    private static float appliedYawOffset = 0;
+
     // 添加一个常量来控制枪口上抬的额外角度
     private static final float MUZZLE_LIFT_MULTIPLIER = 1.2f; // 增加20%的上抬角度
+    // 后坐力持续的整tick帧数，配合渲染帧插值平滑衰减
+    private static final int RECOIL_DURATION_TICKS = 2;
 
     public static void shotEvent(Player player, float cam_recoil) {
         cameraRecoil = cam_recoil;
         sideRecoil = (player.getRandom().nextFloat() - .5F) / 2;
-        cameraRecoilProgress = 2;
-        recoil = 0;
+        cameraRecoilProgress = RECOIL_DURATION_TICKS;
+        lastCameraRecoilProgress = RECOIL_DURATION_TICKS;
     }
 
     public static void render(Minecraft client, float tickDelta) {
@@ -27,30 +32,54 @@ public class RecoilSys {
 
         if (player == null) { return;}
 
-        // 使用传入的tickDelta参数
-        float progress = Mth.lerp(tickDelta, (float)lastCameraRecoilProgress, (float)cameraRecoilProgress);
+        // 后坐力已结束：复位残留偏移，避免视角永久偏移
+        if (lastCameraRecoilProgress == 0 && cameraRecoilProgress == 0) {
+            if (appliedPitchOffset != 0 || appliedYawOffset != 0) {
+                player.setXRot(player.getXRot() + appliedPitchOffset);
+                player.setYRot(player.getYRot() + appliedYawOffset);
+                appliedPitchOffset = 0;
+                appliedYawOffset = 0;
+            }
+            return;
+        }
+
+        // 回描上一帧施加的偏移，再基于当前原始视角应用本帧插值后的偏移
+        if (appliedPitchOffset != 0 || appliedYawOffset != 0) {
+            player.setXRot(player.getXRot() + appliedPitchOffset);
+            player.setYRot(player.getYRot() + appliedYawOffset);
+        }
+
+        // 双缓冲整tick状态，按渲染帧部分刻值插值，消除20Hz整数刻跳变
+        float progress = Mth.lerp(tickDelta, (float) lastCameraRecoilProgress, (float) cameraRecoilProgress);
+        float strength = Mth.clamp(progress / RECOIL_DURATION_TICKS, 0.0F, 1.0F);
 
         float pitch = player.getXRot();
         float yaw = player.getYRot();
 
-        // 使用传入的tickDelta参数，并增加枪口上抬角度
-        recoil = progress * cameraRecoil * tickDelta * MUZZLE_LIFT_MULTIPLIER;
+        float pitchOffset = strength * cameraRecoil * MUZZLE_LIFT_MULTIPLIER;
+        float yawOffset = pitchOffset * sideRecoil;
+        if (Float.isNaN(pitchOffset)) { pitchOffset = 0; }
+        if (Float.isNaN(yawOffset)) { yawOffset = 0; }
 
-        player.setXRot(pitch - (Float.isNaN(recoil) ? .0F : recoil));
-        player.setYRot(yaw - (Float.isNaN(recoil * sideRecoil) ? .0F : recoil * sideRecoil));
-        // 在Minecraft 1.21.6中，prevPitch字段已被移除，游戏引擎会自动处理视角平滑过渡
-        // 移除对prevPitch的直接访问：player.prevPitch = pitch;
+        appliedPitchOffset = pitchOffset;
+        appliedYawOffset = yawOffset;
+
+        player.setXRot(pitch - pitchOffset);
+        player.setYRot(yaw - yawOffset);
     }
 
     public static void tick(Minecraft client) {
+        // 仅更新双缓冲状态，实际视角偏移由渲染帧回调 render(client, tickDelta) 应用
         lastCameraRecoilProgress = cameraRecoilProgress;
-        cameraRecoilProgress = Math.max(0, --cameraRecoilProgress);
+        cameraRecoilProgress = Math.max(0, cameraRecoilProgress - 1);
 
-        // 在tick中应用后坐力效果
-        render(client, 1.0f);
+        if (cameraRecoilProgress == 0 && lastCameraRecoilProgress == 0) {
+            cameraRecoil = 0;
+            sideRecoil = 0;
+        }
     }
 
     public static void registerRenderCallback() {
-        // 不需要注册HUD回调，后坐力效果在tick中应用
+        // 已改由 GameRendererMixin 在渲染帧回调中调用 RecoilSys.render，无需在此注册
     }
 }

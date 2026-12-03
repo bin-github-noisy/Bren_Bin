@@ -46,9 +46,10 @@ public class GunAnimationFeatureRenderer<T extends HumanoidRenderState, M extend
      */
     public static <T extends LivingEntity> void applyGunAnimationToModel(HumanoidModel<?> model, T entity) {
         if (entity != null && model != null) {
+            float tickDelta = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
             GunAnimationSystem.applyGunAnimation(
-                model.leftArm, model.rightArm, model.head, 
-                null, entity // 暂时传递null作为state，因为需要重构动画系统
+                model.leftArm, model.rightArm, model.head, model.hat,
+                null, entity, tickDelta
             );
         }
     }

@@ -62,13 +62,13 @@ public abstract class FirstPersonItemRendererMixin {
     private void applyFirstPersonGunAnimation(PoseStack poseStack, LivingEntity entity, ItemStack stack, boolean leftHanded) {
         if (entity instanceof Player player && entity instanceof IGunUser gunUser) {
             
-            // 获取枪械状态信息
-            float cooldownProgress = player.getCooldowns().getCooldownPercent(stack, 0.0F);
+            // 使用渲染帧的部分刻值插值冷却进度，消除20Hz整数刻动画跳变
+            Minecraft client = Minecraft.getInstance();
+            float tickDelta = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+            float cooldownProgress = player.getCooldowns().getCooldownPercent(stack, tickDelta);
             GunHelper.GunStates gunState = gunUser.bren_1_21_1$getGunState();
             boolean reloading = gunState.equals(GunHelper.GunStates.RELOADING);
             
-            // 调试信息
-
             // 应用第一人称动画逻辑
             applyFirstPersonAnimationLogic(poseStack, entity, stack, cooldownProgress, reloading, leftHanded);
         }

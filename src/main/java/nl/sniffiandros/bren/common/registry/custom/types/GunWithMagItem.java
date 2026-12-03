@@ -1,5 +1,9 @@
 package nl.sniffiandros.bren.common.registry.custom.types;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
 import nl.sniffiandros.bren.common.registry.NetworkReg.ItemComponentSyncPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -217,7 +221,45 @@ public class GunWithMagItem extends GunItem {
         }
         return ItemStack.EMPTY;
     }
+    @Override
+    public boolean applyCustomMatrix(LivingEntity entity, GunHelper.GunStates state, PoseStack matrices, ItemStack stack, float cooldownProgress, boolean leftHanded) {
 
+        // 关键修复：添加null检查，避免matrices为null时崩溃
+        if (matrices == null) {
+            return false;
+        }
+
+        Minecraft client = Minecraft.getInstance();
+        boolean isFirstPerson = client.options.getCameraType().isFirstPerson();
+
+        if (state == GunHelper.GunStates.NORMAL && isFirstPerson) {
+            // 修复动画计算：确保在动画结束时模型不会消失
+            // 使用更安全的动画计算，避免负值和异常
+
+            // 确保cooldownProgress在有效范围内
+            float progress = Math.max(0, Math.min(cooldownProgress, 1.0F));
+
+            // 改进的动画计算：使用平滑的缓动函数
+            float f = Math.max(0, progress - 0.1F) * 2;  // 从0.5开始动画
+            float f1 = Math.max(0, progress - 0.2F) * 3; // 从0.333开始动画
+
+            // 使用平滑的正弦波，避免绝对值导致的突变
+            float sin1 = (float) Math.sin(f * Math.PI);
+            float sin2 = (float) Math.sin(f1 * Math.PI);
+
+            // 确保动画值在合理范围内
+            sin1 = Math.max(0, sin1);
+            sin2 = Math.max(0, sin2);
+
+            // 应用平滑的动画变换
+            matrices.translate(0, sin1 * 0.3F - sin2 * 0.7F, -0.2F * sin1);
+            matrices.mulPose(Axis.XP.rotation(sin1 * 1.047198F));
+        }
+
+        // 关键修复：返回true表示应用了自定义矩阵变换
+        // 返回false可能导致模型在动画结束时消失
+        return true;
+    }
     @Override
     public void useBullet(ItemStack stack) {
         if (hasMagazine(stack)) {
